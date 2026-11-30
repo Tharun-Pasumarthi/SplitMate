@@ -40,18 +40,26 @@ object WhatsAppHelper {
         debtorName: String,
         amountPaise: Long,
         expenseDescription: String,
-        upiLink: String
+        upiLink: String,
+        payeeUpiId: String = ""
     ): String {
         val amountText = MoneyCalculator.formatPlainAmount(amountPaise)
         val cleanName = debtorName.trim().ifEmpty { "there" }
         val cleanDesc = expenseDescription.trim().ifEmpty { "shared expense" }
+        val cleanUpi = payeeUpiId.trim()
         return buildString {
             appendLine("Hi $cleanName!")
             appendLine()
             appendLine("Your pending split amount is ₹$amountText for $cleanDesc.")
+            if (cleanUpi.isNotEmpty()) {
+                appendLine()
+                appendLine("UPI ID: $cleanUpi")
+                appendLine("Amount: ₹$amountText")
+                appendLine()
+                appendLine("If the payment link is declined by PhonePe/GPay, pay directly via To UPI ID using the UPI ID above.")
+            }
             appendLine()
-            appendLine("Please complete the payment using the link below:")
-            appendLine()
+            appendLine("Payment link:")
             appendLine(upiLink)
             appendLine()
             append("Thank you!")

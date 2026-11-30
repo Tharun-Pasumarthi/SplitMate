@@ -118,7 +118,8 @@ fun ExpenseDetailScreen(
                 debtorName = person.name,
                 amountPaise = part.remainingPaise,
                 expenseDescription = expenseLabel,
-                upiLink = upiLinkResult.linkString
+                upiLink = upiLinkResult.linkString,
+                payeeUpiId = creditorUpiId
             )
         } else {
             WhatsAppHelper.formatReminderMessage(

@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -50,13 +52,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.splitmate.app.data.integration.UpiLinkResult
+import com.splitmate.app.data.integration.UpiQrCodeHelper
 import com.splitmate.app.data.integration.WhatsAppLaunchResult
 import com.splitmate.app.domain.util.MoneyCalculator
 import com.splitmate.app.ui.components.PaymentStatusBadge
@@ -317,6 +322,92 @@ fun PaymentRequestScreen(
                         }
 
                         if (linkSuccess != null) {
+                            HorizontalDivider()
+                            val qrBitmap = remember(linkSuccess.linkString) {
+                                UpiQrCodeHelper.generateQrBitmap(linkSuccess.linkString, sizePx = 560)
+                            }
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Scan & Pay UPI QR Code",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Surface(
+                                    color = Color.White,
+                                    shape = RoundedCornerShape(16.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                ) {
+                                    Image(
+                                        bitmap = qrBitmap.asImageBitmap(),
+                                        contentDescription = "UPI Payment QR Code",
+                                        modifier = Modifier
+                                            .size(196.dp)
+                                            .padding(10.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "Direct QR scan or UPI ID avoids P2P deep-link declines in PhonePe & GPay.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        clipboard.setPrimaryClip(
+                                            ClipData.newPlainText("UPI ID", state.creditorUpiId)
+                                        )
+                                        viewModel.emitMessage("UPI ID copied: ${state.creditorUpiId}")
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Default.ContentCopy, null, Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Copy UPI ID", maxLines = 1)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        val amountFormatted = MoneyCalculator.formatRupees(
+                                            state.amountToBePaidPaise,
+                                            symbol
+                                        )
+                                        val cardBitmap = UpiQrCodeHelper.generateShareableQrCardBitmap(
+                                            upiLink = linkSuccess.linkString,
+                                            payeeName = state.creditorName,
+                                            payeeUpiId = state.creditorUpiId,
+                                            amountFormatted = amountFormatted,
+                                            expenseLabel = state.expenseDescription
+                                        )
+                                        val shared = UpiQrCodeHelper.shareQrOnWhatsApp(
+                                            context = context,
+                                            qrBitmap = cardBitmap,
+                                            captionText = state.whatsappMessage
+                                        )
+                                        if (shared) {
+                                            viewModel.recordReminderAttempt(person.id, state.amountToBePaidPaise)
+                                            viewModel.emitMessage("Opened WhatsApp to share UPI QR code")
+                                        } else {
+                                            viewModel.emitMessage("No app available to share QR code")
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Default.QrCode2, null, Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Share QR", maxLines = 1)
+                                }
+                            }
+
                             HorizontalDivider()
                             Text(
                                 text = "Generated UPI Payment Link",

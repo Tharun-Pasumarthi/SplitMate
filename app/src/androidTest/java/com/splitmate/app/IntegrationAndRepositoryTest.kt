@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.splitmate.app.data.integration.ReminderMessageParams
 import com.splitmate.app.data.integration.UpiHelper
 import com.splitmate.app.data.integration.UpiLinkResult
+import com.splitmate.app.data.integration.UpiQrCodeHelper
 import com.splitmate.app.data.integration.WhatsAppHelper
 import com.splitmate.app.data.local.SplitMateDatabase
 import com.splitmate.app.data.local.entity.ExpenseReminderStateEntity
@@ -226,11 +227,25 @@ class IntegrationAndRepositoryTest {
             debtorName = "Rahul",
             amountPaise = 50000L,
             expenseDescription = "Dinner",
-            upiLink = successLink.linkString
+            upiLink = successLink.linkString,
+            payeeUpiId = savedProfile.upiId
         )
         assertTrue(whatsappMessage.contains("Hi Rahul!"))
         assertTrue(whatsappMessage.contains("₹500 for Dinner"))
+        assertTrue(whatsappMessage.contains("UPI ID: adithya@okaxis"))
         assertTrue(whatsappMessage.contains(successLink.linkString))
+
+        val qrBitmap = UpiQrCodeHelper.generateQrBitmap(successLink.linkString, sizePx = 320)
+        assertEquals(320, qrBitmap.width)
+        assertEquals(320, qrBitmap.height)
+        val shareableCard = UpiQrCodeHelper.generateShareableQrCardBitmap(
+            upiLink = successLink.linkString,
+            payeeName = savedProfile.displayName,
+            payeeUpiId = savedProfile.upiId,
+            amountFormatted = "₹500",
+            expenseLabel = "Dinner"
+        )
+        assertTrue(shareableCard.width > 0 && shareableCard.height > 0)
 
         // 6. Two debtors in the same custom split receive distinct UPI links and amounts
         val today = DateUtils.todayUtcMillis()

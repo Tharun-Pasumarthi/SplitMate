@@ -95,7 +95,8 @@ class PaymentRequestViewModel @Inject constructor(
                     debtorName = person.name,
                     amountPaise = amountToPay,
                     expenseDescription = expenseDesc,
-                    upiLink = generatedLink
+                    upiLink = generatedLink,
+                    payeeUpiId = creditorUpiId
                 )
             } else {
                 ""
@@ -144,7 +145,8 @@ class PaymentRequestViewModel @Inject constructor(
                     debtorName = person.name,
                     amountPaise = amountToPay,
                     expenseDescription = expenseDesc,
-                    upiLink = generatedLink
+                    upiLink = generatedLink,
+                    payeeUpiId = creditorUpiId
                 )
             } else {
                 ""

@@ -157,8 +157,12 @@ class SplitMateEndToEndUiTest {
         androidx.test.espresso.Espresso.closeSoftKeyboard()
         androidx.test.espresso.Espresso.pressBack()
         composeRule.onNodeWithText("adithya@okaxis").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Scan & Pay UPI QR Code").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Copy UPI ID").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Share QR").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Request Payment via WhatsApp").performClick()
         assertEquals(2, whatsAppLauncher.launched.size)
+        assertTrue(whatsAppLauncher.launched[1].second.contains("UPI ID: adithya@okaxis"))
         assertTrue(whatsAppLauncher.launched[1].second.contains("upi://pay?pa=adithya%40okaxis"))
 
         // Return to Expense Detail and record partial + full payment
