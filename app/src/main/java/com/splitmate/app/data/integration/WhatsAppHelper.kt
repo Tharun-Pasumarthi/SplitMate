@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
 import com.splitmate.app.domain.util.DateUtils
 import com.splitmate.app.domain.util.MoneyCalculator
@@ -16,11 +17,31 @@ sealed interface WhatsAppLaunchResult {
 
 interface WhatsAppLauncher {
     fun launch(context: Context, phoneNumber: String, message: String): WhatsAppLaunchResult
+    fun launchWithQr(
+        context: Context,
+        phoneNumber: String,
+        message: String,
+        qrBitmap: Bitmap
+    ): WhatsAppLaunchResult = launch(context, phoneNumber, message)
 }
 
 class DefaultWhatsAppLauncher : WhatsAppLauncher {
     override fun launch(context: Context, phoneNumber: String, message: String): WhatsAppLaunchResult {
         return WhatsAppHelper.launchWhatsAppReminder(context, phoneNumber, message)
+    }
+
+    override fun launchWithQr(
+        context: Context,
+        phoneNumber: String,
+        message: String,
+        qrBitmap: Bitmap
+    ): WhatsAppLaunchResult {
+        return UpiQrCodeHelper.shareQrToWhatsApp(
+            context = context,
+            qrBitmap = qrBitmap,
+            captionText = message,
+            phoneNumber = phoneNumber
+        )
     }
 }
 

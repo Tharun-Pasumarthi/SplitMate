@@ -120,17 +120,29 @@ fun PaymentRequestScreen(
                     ) {
                         Button(
                             onClick = {
+                                val amountFormatted = MoneyCalculator.formatRupees(
+                                    state.amountToBePaidPaise,
+                                    symbol
+                                )
+                                val cardBitmap = UpiQrCodeHelper.generateShareableQrCardBitmap(
+                                    upiLink = linkSuccess.linkString,
+                                    payeeName = state.creditorName,
+                                    payeeUpiId = state.creditorUpiId,
+                                    amountFormatted = amountFormatted,
+                                    expenseLabel = state.expenseDescription
+                                )
                                 when (
-                                    viewModel.whatsAppLauncher.launch(
+                                    viewModel.whatsAppLauncher.launchWithQr(
                                         context = context,
                                         phoneNumber = person.phoneNumber,
-                                        message = state.whatsappMessage
+                                        message = state.whatsappMessage,
+                                        qrBitmap = cardBitmap
                                     )
                                 ) {
                                     WhatsAppLaunchResult.Launched -> {
                                         viewModel.recordReminderAttempt(person.id, state.amountToBePaidPaise)
                                         viewModel.emitMessage(
-                                            "WhatsApp opened for ${person.name}. Review and tap Send."
+                                            "Opened WhatsApp with UPI QR & payment details for ${person.name}."
                                         )
                                     }
                                     WhatsAppLaunchResult.InvalidPhoneNumber -> {
@@ -524,10 +536,41 @@ fun PaymentRequestScreen(
                                 )
                             }
                             Text(
-                                text = "Opening WhatsApp lets you review and send the request. Payment status only updates after you manually confirm receipt.",
+                                text = "Request Payment via WhatsApp sends both the scannable QR card and payment text. Payment status updates only after you confirm receipt.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            OutlinedButton(
+                                onClick = {
+                                    when (
+                                        viewModel.whatsAppLauncher.launch(
+                                            context = context,
+                                            phoneNumber = person.phoneNumber,
+                                            message = state.whatsappMessage
+                                        )
+                                    ) {
+                                        WhatsAppLaunchResult.Launched -> {
+                                            viewModel.recordReminderAttempt(person.id, state.amountToBePaidPaise)
+                                            viewModel.emitMessage(
+                                                "Opened direct WhatsApp chat for ${person.name}."
+                                            )
+                                        }
+                                        WhatsAppLaunchResult.InvalidPhoneNumber -> {
+                                            viewModel.emitMessage(
+                                                "Add a valid phone number for ${person.name} for direct chat"
+                                            )
+                                        }
+                                        WhatsAppLaunchResult.WhatsAppNotAvailable -> {
+                                            viewModel.emitMessage("WhatsApp is not installed on this device")
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.Send, null, Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Send Text Only (Direct Chat)")
+                            }
                         }
                     }
                 }

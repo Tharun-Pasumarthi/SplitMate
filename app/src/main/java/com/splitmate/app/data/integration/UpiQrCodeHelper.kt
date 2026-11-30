@@ -89,12 +89,12 @@ object UpiQrCodeHelper {
         return card
     }
 
-    fun shareQrOnWhatsApp(
+    fun shareQrToWhatsApp(
         context: Context,
         qrBitmap: Bitmap,
         captionText: String,
         phoneNumber: String = ""
-    ): Boolean {
+    ): WhatsAppLaunchResult {
         val dir = File(context.cacheDir, "qr_codes").apply { mkdirs() }
         dir.listFiles()?.forEach { oldFile ->
             if (oldFile.name.startsWith("splitmate_upi_qr")) {
@@ -125,7 +125,7 @@ object UpiQrCodeHelper {
                     false
                 }
             }
-        }
+        } ?: return WhatsAppLaunchResult.WhatsAppNotAvailable
 
         val normalizedDigits = WhatsAppHelper.normalizePhoneForWhatsApp(phoneNumber)
 
@@ -136,28 +136,20 @@ object UpiQrCodeHelper {
             whatsappPackage = whatsappPackage
         )
 
-        if (whatsappPackage != null) {
-            runCatching {
-                context.grantUriPermission(
-                    whatsappPackage,
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
+        runCatching {
+            context.grantUriPermission(
+                whatsappPackage,
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
         }
 
         return try {
-            val targetIntent = if (whatsappPackage != null) {
-                shareIntent
-            } else {
-                Intent.createChooser(shareIntent, "Share UPI QR via").apply {
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-            }
-            context.startActivity(targetIntent)
-            true
+            context.startActivity(shareIntent)
+            WhatsAppLaunchResult.Launched
+        } catch (_: ActivityNotFoundException) {
+            WhatsAppLaunchResult.WhatsAppNotAvailable
         } catch (_: Exception) {
-            // Fallback without strict WhatsApp package/jid if restricted on the device
             try {
                 val fallbackIntent = buildWhatsAppShareIntent(
                     uri = uri,
@@ -170,13 +162,25 @@ object UpiQrCodeHelper {
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                 )
-                true
-            } catch (_: ActivityNotFoundException) {
-                false
+                WhatsAppLaunchResult.Launched
             } catch (_: Exception) {
-                false
+                WhatsAppLaunchResult.WhatsAppNotAvailable
             }
         }
+    }
+
+    fun shareQrOnWhatsApp(
+        context: Context,
+        qrBitmap: Bitmap,
+        captionText: String,
+        phoneNumber: String = ""
+    ): Boolean {
+        return shareQrToWhatsApp(
+            context = context,
+            qrBitmap = qrBitmap,
+            captionText = captionText,
+            phoneNumber = phoneNumber
+        ) == WhatsAppLaunchResult.Launched
     }
 
     fun buildWhatsAppShareIntent(

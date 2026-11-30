@@ -47,7 +47,19 @@ class SplitMateEndToEndUiTest {
 
     class RecordingWhatsAppLauncher : WhatsAppLauncher {
         val launched = mutableListOf<Pair<String, String>>()
+        var qrLaunchedCount = 0
         override fun launch(context: Context, phoneNumber: String, message: String): WhatsAppLaunchResult {
+            launched.add(phoneNumber to message)
+            return WhatsAppLaunchResult.Launched
+        }
+
+        override fun launchWithQr(
+            context: Context,
+            phoneNumber: String,
+            message: String,
+            qrBitmap: android.graphics.Bitmap
+        ): WhatsAppLaunchResult {
+            qrLaunchedCount++
             launched.add(phoneNumber to message)
             return WhatsAppLaunchResult.Launched
         }
@@ -162,6 +174,7 @@ class SplitMateEndToEndUiTest {
         composeRule.onNodeWithText("Share QR").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Request Payment via WhatsApp").performClick()
         assertEquals(2, whatsAppLauncher.launched.size)
+        assertEquals(1, whatsAppLauncher.qrLaunchedCount)
         assertTrue(whatsAppLauncher.launched[1].second.contains("UPI ID: adithya@okaxis"))
         assertTrue(whatsAppLauncher.launched[1].second.contains("upi://pay?pa=adithya%40okaxis"))
 
