@@ -53,7 +53,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.splitmate.app.data.integration.ReminderMessageParams
 import com.splitmate.app.data.integration.WhatsAppHelper
 import com.splitmate.app.data.integration.WhatsAppLaunchResult
 import com.splitmate.app.domain.util.DateUtils
@@ -281,19 +280,15 @@ fun PersonDetailScreen(
                             ) {
                                 OutlinedButton(
                                     onClick = {
-                                        val msg = WhatsAppHelper.formatReminderMessage(
-                                            template = state.preferences.whatsappTemplate,
-                                            params = ReminderMessageParams(
-                                                amountPaise = detail.outstandingPaise,
-                                                remainingPaise = detail.outstandingPaise,
-                                                label = "SplitMate expenses"
-                                            )
-                                        )
                                         when (
-                                            WhatsAppHelper.launchWhatsAppReminder(
+                                            WhatsAppHelper.sendReminderWithAutoQr(
                                                 context = context,
+                                                launcher = viewModel.whatsAppLauncher,
+                                                debtorName = detail.person.name,
                                                 phoneNumber = detail.person.phoneNumber,
-                                                message = msg
+                                                amountPaise = detail.outstandingPaise,
+                                                expenseLabel = "SplitMate expenses",
+                                                preferences = state.preferences
                                             )
                                         ) {
                                             WhatsAppLaunchResult.Launched -> {

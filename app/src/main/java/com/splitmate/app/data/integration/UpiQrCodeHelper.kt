@@ -89,12 +89,7 @@ object UpiQrCodeHelper {
         return card
     }
 
-    fun shareQrToWhatsApp(
-        context: Context,
-        qrBitmap: Bitmap,
-        captionText: String,
-        phoneNumber: String = ""
-    ): WhatsAppLaunchResult {
+    private fun writeQrPngToCache(context: Context, qrBitmap: Bitmap): android.net.Uri {
         val dir = File(context.cacheDir, "qr_codes").apply { mkdirs() }
         dir.listFiles()?.forEach { oldFile ->
             if (oldFile.name.startsWith("splitmate_upi_qr")) {
@@ -105,11 +100,20 @@ object UpiQrCodeHelper {
         FileOutputStream(file).use { out ->
             qrBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
-        val uri = FileProvider.getUriForFile(
+        return FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
             file
         )
+    }
+
+    fun shareQrToWhatsApp(
+        context: Context,
+        qrBitmap: Bitmap,
+        captionText: String,
+        phoneNumber: String = ""
+    ): WhatsAppLaunchResult {
+        val uri = writeQrPngToCache(context, qrBitmap)
 
         val pm = context.packageManager
         val whatsappPackage = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { pkg ->
@@ -166,6 +170,30 @@ object UpiQrCodeHelper {
             } catch (_: Exception) {
                 WhatsAppLaunchResult.WhatsAppNotAvailable
             }
+        }
+    }
+
+    fun shareQrViaChooser(
+        context: Context,
+        qrBitmap: Bitmap,
+        captionText: String
+    ): Boolean {
+        val uri = writeQrPngToCache(context, qrBitmap)
+        val shareIntent = buildWhatsAppShareIntent(
+            uri = uri,
+            captionText = captionText,
+            normalizedPhoneDigits = null,
+            whatsappPackage = null
+        )
+        return try {
+            context.startActivity(
+                Intent.createChooser(shareIntent, "Share UPI QR via").apply {
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+            )
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 

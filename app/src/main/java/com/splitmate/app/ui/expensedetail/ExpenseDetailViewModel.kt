@@ -57,12 +57,19 @@ class ExpenseDetailViewModel @Inject constructor(
 
     val uiState: StateFlow<ExpenseDetailUiState> = combine(
         repository.observeExpense(expenseId),
+        repository.observeUserProfile(),
         preferencesRepository.userPreferences
-    ) { details, prefs ->
+    ) { details, profile, prefs ->
+        val effectivePrefs = prefs.copy(
+            userDisplayName = profile.displayName.takeIf { profile.upiId.isNotBlank() || it != "You" }
+                ?: prefs.userDisplayName,
+            userUpiId = profile.upiId.ifBlank { prefs.userUpiId },
+            upiRequestsEnabled = if (profile.upiId.isNotBlank()) profile.upiRequestsEnabled else prefs.upiRequestsEnabled
+        )
         ExpenseDetailUiState(
             isLoading = false,
             expenseDetails = details,
-            preferences = prefs
+            preferences = effectivePrefs
         )
     }.stateIn(
         scope = viewModelScope,

@@ -2,6 +2,7 @@ package com.splitmate.app.ui.people
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.splitmate.app.data.integration.WhatsAppLauncher
 import com.splitmate.app.data.local.entity.PersonEntity
 import com.splitmate.app.data.preferences.UserPreferences
 import com.splitmate.app.data.preferences.UserPreferencesRepository
@@ -35,7 +36,8 @@ sealed interface PeopleEvent {
 @HiltViewModel
 class PeopleViewModel @Inject constructor(
     private val repository: SplitMateRepository,
-    preferencesRepository: UserPreferencesRepository
+    preferencesRepository: UserPreferencesRepository,
+    val whatsAppLauncher: WhatsAppLauncher
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
@@ -43,8 +45,15 @@ class PeopleViewModel @Inject constructor(
     val uiState: StateFlow<PeopleUiState> = combine(
         repository.observeAllPeopleWithBalances(),
         _searchQuery,
-        preferencesRepository.userPreferences
-    ) { people, query, prefs ->
+        preferencesRepository.userPreferences,
+        repository.observeUserProfile()
+    ) { people, query, prefs, profile ->
+        val effectivePrefs = prefs.copy(
+            userDisplayName = profile.displayName.takeIf { profile.upiId.isNotBlank() || it != "You" }
+                ?: prefs.userDisplayName,
+            userUpiId = profile.upiId.ifBlank { prefs.userUpiId },
+            upiRequestsEnabled = if (profile.upiId.isNotBlank()) profile.upiRequestsEnabled else prefs.upiRequestsEnabled
+        )
         val q = query.trim().lowercase()
         val filtered = if (q.isEmpty()) {
             people
@@ -59,7 +68,7 @@ class PeopleViewModel @Inject constructor(
             searchQuery = query,
             people = filtered,
             totalOutstandingPaise = people.sumOf { it.outstandingPaise },
-            preferences = prefs
+            preferences = effectivePrefs
         )
     }.stateIn(
         scope = viewModelScope,

@@ -54,9 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.splitmate.app.data.integration.ReminderMessageParams
 import com.splitmate.app.data.integration.UpiHelper
-import com.splitmate.app.data.integration.UpiLinkResult
 import com.splitmate.app.data.integration.WhatsAppHelper
 import com.splitmate.app.data.integration.WhatsAppLaunchResult
 import com.splitmate.app.data.local.entity.ParticipantWithPerson
@@ -102,43 +100,23 @@ fun ExpenseDetailScreen(
     ): Boolean {
         val person = participantWithPerson.person ?: return false
         val part = participantWithPerson.participant
-        val creditorName = creditorNameOverride ?: state.preferences.userDisplayName
-        val creditorUpiId = creditorUpiIdOverride ?: state.preferences.userUpiId
-        val upiEnabled = upiRequestsEnabledOverride ?: state.preferences.upiRequestsEnabled
-
-        val upiLinkResult = UpiHelper.generatePaymentLink(
-            payeeUpiId = creditorUpiId,
-            payeeName = creditorName,
-            amountPaise = part.remainingPaise,
-            transactionDescription = expenseLabel,
-            upiRequestsEnabled = upiEnabled
+        val effectivePrefs = state.preferences.copy(
+            userDisplayName = creditorNameOverride ?: state.preferences.userDisplayName,
+            userUpiId = creditorUpiIdOverride ?: state.preferences.userUpiId,
+            upiRequestsEnabled = upiRequestsEnabledOverride ?: state.preferences.upiRequestsEnabled,
+            whatsappTemplate = templateOverride ?: state.preferences.whatsappTemplate
         )
-        val message = if (upiLinkResult is UpiLinkResult.Success) {
-            WhatsAppHelper.buildPaymentRequestMessage(
-                debtorName = person.name,
-                amountPaise = part.remainingPaise,
-                expenseDescription = expenseLabel,
-                upiLink = upiLinkResult.linkString,
-                payeeUpiId = creditorUpiId
-            )
-        } else {
-            WhatsAppHelper.formatReminderMessage(
-                template = templateOverride ?: state.preferences.whatsappTemplate,
-                params = ReminderMessageParams(
-                    amountPaise = part.remainingPaise,
-                    remainingPaise = part.remainingPaise,
-                    label = expenseLabel,
-                    description = expenseDescription,
-                    dateMillis = expenseDate,
-                    debtorName = person.name
-                )
-            )
-        }
         return when (
-            viewModel.whatsAppLauncher.launch(
+            WhatsAppHelper.sendReminderWithAutoQr(
                 context = context,
+                launcher = viewModel.whatsAppLauncher,
+                debtorName = person.name,
                 phoneNumber = person.phoneNumber,
-                message = message
+                amountPaise = part.remainingPaise,
+                expenseLabel = expenseLabel,
+                expenseDescription = expenseDescription,
+                expenseDateMillis = expenseDate,
+                preferences = effectivePrefs
             )
         ) {
             WhatsAppLaunchResult.Launched -> {

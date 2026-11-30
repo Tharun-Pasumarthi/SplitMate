@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import com.splitmate.app.data.preferences.UserPreferences
 import com.splitmate.app.domain.util.DateUtils
 import com.splitmate.app.domain.util.MoneyCalculator
 
@@ -130,6 +131,76 @@ object WhatsAppHelper {
 
     fun buildWhatsAppUri(normalizedDigits: String, message: String): Uri {
         return Uri.parse("https://wa.me/$normalizedDigits?text=${Uri.encode(message)}")
+    }
+
+    /**
+     * Sends a payment reminder with the scannable UPI QR card automatically attached whenever
+     * a valid creditor UPI ID is configured and enabled; otherwise falls back to text template.
+     */
+    fun sendReminderWithAutoQr(
+        context: Context,
+        launcher: WhatsAppLauncher,
+        debtorName: String,
+        phoneNumber: String,
+        amountPaise: Long,
+        expenseLabel: String,
+        expenseDescription: String? = null,
+        expenseDateMillis: Long? = null,
+        preferences: UserPreferences
+    ): WhatsAppLaunchResult {
+        val linkResult = UpiHelper.generatePaymentLink(
+            payeeUpiId = preferences.userUpiId,
+            payeeName = preferences.userDisplayName,
+            amountPaise = amountPaise,
+            transactionDescription = expenseLabel,
+            upiRequestsEnabled = preferences.upiRequestsEnabled
+        )
+        return if (linkResult is UpiLinkResult.Success) {
+            val message = buildPaymentRequestMessage(
+                debtorName = debtorName,
+                amountPaise = amountPaise,
+                expenseDescription = expenseLabel,
+                upiLink = linkResult.linkString,
+                payeeUpiId = preferences.userUpiId
+            )
+            val fullLabel = buildString {
+                append(expenseLabel.trim().ifEmpty { "Shared Expense" })
+                if (!expenseDescription.isNullOrBlank()) {
+                    append(" - ")
+                    append(expenseDescription.trim())
+                }
+            }
+            val qrBitmap = UpiQrCodeHelper.generateShareableQrCardBitmap(
+                upiLink = linkResult.linkString,
+                payeeName = preferences.userDisplayName,
+                payeeUpiId = preferences.userUpiId,
+                amountFormatted = MoneyCalculator.formatRupees(amountPaise, preferences.currencySymbol),
+                expenseLabel = fullLabel
+            )
+            launcher.launchWithQr(
+                context = context,
+                phoneNumber = phoneNumber,
+                message = message,
+                qrBitmap = qrBitmap
+            )
+        } else {
+            val fallbackMessage = formatReminderMessage(
+                template = preferences.whatsappTemplate,
+                params = ReminderMessageParams(
+                    amountPaise = amountPaise,
+                    remainingPaise = amountPaise,
+                    label = expenseLabel,
+                    description = expenseDescription,
+                    dateMillis = expenseDateMillis,
+                    debtorName = debtorName
+                )
+            )
+            launcher.launch(
+                context = context,
+                phoneNumber = phoneNumber,
+                message = fallbackMessage
+            )
+        }
     }
 
     fun launchWhatsAppReminder(

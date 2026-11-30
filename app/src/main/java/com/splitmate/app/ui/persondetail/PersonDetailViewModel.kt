@@ -3,6 +3,7 @@ package com.splitmate.app.ui.persondetail
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.splitmate.app.data.integration.WhatsAppLauncher
 import com.splitmate.app.data.local.entity.PersonEntity
 import com.splitmate.app.data.preferences.UserPreferences
 import com.splitmate.app.data.preferences.UserPreferencesRepository
@@ -36,19 +37,27 @@ sealed interface PersonDetailEvent {
 class PersonDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: SplitMateRepository,
-    preferencesRepository: UserPreferencesRepository
+    preferencesRepository: UserPreferencesRepository,
+    val whatsAppLauncher: WhatsAppLauncher
 ) : ViewModel() {
 
     private val personId: Long = checkNotNull(savedStateHandle.get<Long>("personId"))
 
     val uiState: StateFlow<PersonDetailUiState> = combine(
         repository.observePersonDetail(personId),
+        repository.observeUserProfile(),
         preferencesRepository.userPreferences
-    ) { detail, prefs ->
+    ) { detail, profile, prefs ->
+        val effectivePrefs = prefs.copy(
+            userDisplayName = profile.displayName.takeIf { profile.upiId.isNotBlank() || it != "You" }
+                ?: prefs.userDisplayName,
+            userUpiId = profile.upiId.ifBlank { prefs.userUpiId },
+            upiRequestsEnabled = if (profile.upiId.isNotBlank()) profile.upiRequestsEnabled else prefs.upiRequestsEnabled
+        )
         PersonDetailUiState(
             isLoading = false,
             detail = detail,
-            preferences = prefs
+            preferences = effectivePrefs
         )
     }.stateIn(
         scope = viewModelScope,

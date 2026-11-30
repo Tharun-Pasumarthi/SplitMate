@@ -208,6 +208,7 @@ class SplitMateEndToEndUiTest {
         composeRule.onAllNodesWithText("₹600").onFirst().assertIsDisplayed()
         composeRule.waitUntil(5_000) { whatsAppLauncher.launched.size == 3 }
         assertEquals(3, whatsAppLauncher.launched.size)
+        assertEquals(2, whatsAppLauncher.qrLaunchedCount)
         assertTrue(whatsAppLauncher.launched[2].second.contains("600"))
         assertTrue(whatsAppLauncher.launched[2].second.contains("Dinner"))
         assertTrue(whatsAppLauncher.launched[2].second.contains("upi://pay?pa=adithya%40okaxis"))

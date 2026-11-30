@@ -400,15 +400,14 @@ fun PaymentRequestScreen(
                                             amountFormatted = amountFormatted,
                                             expenseLabel = state.expenseDescription
                                         )
-                                        val shared = UpiQrCodeHelper.shareQrOnWhatsApp(
+                                        val shared = UpiQrCodeHelper.shareQrViaChooser(
                                             context = context,
                                             qrBitmap = cardBitmap,
-                                            captionText = state.whatsappMessage,
-                                            phoneNumber = person.phoneNumber
+                                            captionText = state.whatsappMessage
                                         )
                                         if (shared) {
                                             viewModel.recordReminderAttempt(person.id, state.amountToBePaidPaise)
-                                            viewModel.emitMessage("Opened WhatsApp for ${person.name} with UPI QR")
+                                            viewModel.emitMessage("Choose an app to share the UPI QR code")
                                         } else {
                                             viewModel.emitMessage("No app available to share QR code")
                                         }

@@ -60,7 +60,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.splitmate.app.data.integration.ContactPickResult
 import com.splitmate.app.data.integration.ContactPickerHelper
-import com.splitmate.app.data.integration.ReminderMessageParams
 import com.splitmate.app.data.integration.WhatsAppHelper
 import com.splitmate.app.data.integration.WhatsAppLaunchResult
 import com.splitmate.app.domain.util.MoneyCalculator
@@ -329,19 +328,15 @@ fun PeopleScreen(
                                 ) {
                                     OutlinedButton(
                                         onClick = {
-                                            val message = WhatsAppHelper.formatReminderMessage(
-                                                template = state.preferences.whatsappTemplate,
-                                                params = ReminderMessageParams(
-                                                    amountPaise = item.outstandingPaise,
-                                                    remainingPaise = item.outstandingPaise,
-                                                    label = "pending SplitMate expenses"
-                                                )
-                                            )
                                             when (
-                                                WhatsAppHelper.launchWhatsAppReminder(
+                                                WhatsAppHelper.sendReminderWithAutoQr(
                                                     context = context,
+                                                    launcher = viewModel.whatsAppLauncher,
+                                                    debtorName = person.name,
                                                     phoneNumber = person.phoneNumber,
-                                                    message = message
+                                                    amountPaise = item.outstandingPaise,
+                                                    expenseLabel = "pending SplitMate expenses",
+                                                    preferences = state.preferences
                                                 )
                                             ) {
                                                 WhatsAppLaunchResult.Launched -> {
