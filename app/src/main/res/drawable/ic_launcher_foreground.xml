@@ -4,7 +4,39 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Left split bill/share card (White) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M34,34h40v6h-40zM34,46h40v6h-40zM54,52c10,0 18,7 18,16s-8,16 -18,16s-18,-7 -18,-16h8c0,5.5 4.5,10 10,10s10,-4.5 10,-10s-4.5,-10 -10,-10h-20v-6h20z" />
+        android:pathData="M36,30 H49.5 C50.3,30 51,30.7 51,31.5 V76.5 C51,77.3 50.3,78 49.5,78 H36 C30.5,78 26,73.5 26,68 V40 C26,34.5 30.5,30 36,30 Z" />
+
+    <!-- Right split bill/share card (Stitch Mint) -->
+    <path
+        android:fillColor="#86F8C2"
+        android:pathData="M58.5,30 H72 C77.5,30 82,34.5 82,40 V68 C82,73.5 77.5,78 72,78 H58.5 C57.7,78 57,77.3 57,76.5 V31.5 C57,30.7 57.7,30 58.5,30 Z" />
+
+    <!-- Subtle inner receipt lines showing two split shares -->
+    <path
+        android:fillColor="#006947"
+        android:fillAlpha="0.22"
+        android:pathData="M31.5,38.5 H38.5 V41.5 H31.5 Z M31.5,66.5 H37.5 V69.5 H31.5 Z M69.5,38.5 H76.5 V41.5 H69.5 Z M70.5,66.5 H76.5 V69.5 H70.5 Z" />
+
+    <!-- Emerald separation halo around central Rupee coin -->
+    <path
+        android:fillColor="#006947"
+        android:pathData="M54,35.5 A18.5,18.5 0 1,1 53.99,35.5 Z" />
+
+    <!-- Gold Rupee Coin -->
+    <path
+        android:fillColor="#FEA619"
+        android:pathData="M54,38.5 A15.5,15.5 0 1,1 53.99,38.5 Z" />
+
+    <!-- Crisp Rupee Symbol (₹) -->
+    <path
+        android:pathData="M48.5,45.2 L59.5,45.2 M48.5,50.1 L59.5,50.1 M51.3,45.2 C55.2,45.2 56.5,47.5 56.5,50.1 C56.5,52.9 54.6,55.0 49.5,55.0 L57.5,63.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.6" />
+
 </vector>

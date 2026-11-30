@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Left split half -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M36,30 H49.5 C50.3,30 51,30.7 51,31.5 V35.75 A18.5,18.5 0 0,0 51,72.25 V76.5 C51,77.3 50.3,78 49.5,78 H36 C30.5,78 26,73.5 26,68 V40 C26,34.5 30.5,30 36,30 Z" />
+
+    <!-- Right split half -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M58.5,30 H72 C77.5,30 82,34.5 82,40 V68 C82,73.5 77.5,78 72,78 H58.5 C57.7,78 57,77.3 57,76.5 V72.25 A18.5,18.5 0 0,0 57,35.75 V31.5 C57,30.7 57.7,30 58.5,30 Z" />
+
+    <!-- Center Rupee Coin outline -->
+    <path
+        android:pathData="M54,39.5 A14.5,14.5 0 1,1 53.99,39.5 Z"
+        android:strokeColor="#000000"
+        android:strokeWidth="2.4" />
+
+    <!-- Crisp Rupee Symbol (₹) -->
+    <path
+        android:pathData="M48.8,45.5 L59.2,45.5 M48.8,50.2 L59.2,50.2 M51.5,45.5 C55.0,45.5 56.3,47.6 56.3,50.2 C56.3,52.8 54.5,54.8 49.7,54.8 L57.3,63.0"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.5" />
+
+</vector>
