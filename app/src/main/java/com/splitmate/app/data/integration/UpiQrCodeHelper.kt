@@ -1,6 +1,7 @@
 package com.splitmate.app.data.integration
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -91,10 +92,16 @@ object UpiQrCodeHelper {
     fun shareQrOnWhatsApp(
         context: Context,
         qrBitmap: Bitmap,
-        captionText: String
+        captionText: String,
+        phoneNumber: String = ""
     ): Boolean {
         val dir = File(context.cacheDir, "qr_codes").apply { mkdirs() }
-        val file = File(dir, "splitmate_upi_qr.png")
+        dir.listFiles()?.forEach { oldFile ->
+            if (oldFile.name.startsWith("splitmate_upi_qr")) {
+                oldFile.delete()
+            }
+        }
+        val file = File(dir, "splitmate_upi_qr_${System.currentTimeMillis()}.png")
         FileOutputStream(file).use { out ->
             qrBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
@@ -120,13 +127,22 @@ object UpiQrCodeHelper {
             }
         }
 
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, captionText)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            if (whatsappPackage != null) {
-                setPackage(whatsappPackage)
+        val normalizedDigits = WhatsAppHelper.normalizePhoneForWhatsApp(phoneNumber)
+
+        val shareIntent = buildWhatsAppShareIntent(
+            uri = uri,
+            captionText = captionText,
+            normalizedPhoneDigits = normalizedDigits,
+            whatsappPackage = whatsappPackage
+        )
+
+        if (whatsappPackage != null) {
+            runCatching {
+                context.grantUriPermission(
+                    whatsappPackage,
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
             }
         }
 
@@ -134,12 +150,53 @@ object UpiQrCodeHelper {
             val targetIntent = if (whatsappPackage != null) {
                 shareIntent
             } else {
-                Intent.createChooser(shareIntent, "Share UPI QR via")
+                Intent.createChooser(shareIntent, "Share UPI QR via").apply {
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
             }
             context.startActivity(targetIntent)
             true
-        } catch (_: ActivityNotFoundException) {
-            false
+        } catch (_: Exception) {
+            // Fallback without strict WhatsApp package/jid if restricted on the device
+            try {
+                val fallbackIntent = buildWhatsAppShareIntent(
+                    uri = uri,
+                    captionText = captionText,
+                    normalizedPhoneDigits = null,
+                    whatsappPackage = null
+                )
+                context.startActivity(
+                    Intent.createChooser(fallbackIntent, "Share UPI QR via").apply {
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                )
+                true
+            } catch (_: ActivityNotFoundException) {
+                false
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    fun buildWhatsAppShareIntent(
+        uri: android.net.Uri,
+        captionText: String,
+        normalizedPhoneDigits: String?,
+        whatsappPackage: String?
+    ): Intent {
+        return Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TEXT, captionText)
+            clipData = ClipData.newRawUri("UPI QR Code", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (whatsappPackage != null) {
+                setPackage(whatsappPackage)
+                if (!normalizedPhoneDigits.isNullOrBlank()) {
+                    putExtra("jid", "$normalizedPhoneDigits@s.whatsapp.net")
+                }
+            }
         }
     }
 }

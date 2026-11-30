@@ -247,6 +247,17 @@ class IntegrationAndRepositoryTest {
         )
         assertTrue(shareableCard.width > 0 && shareableCard.height > 0)
 
+        val qrShareIntent = UpiQrCodeHelper.buildWhatsAppShareIntent(
+            uri = android.net.Uri.parse("content://com.splitmate.app.fileprovider/qr_codes/test.png"),
+            captionText = whatsappMessage,
+            normalizedPhoneDigits = WhatsAppHelper.normalizePhoneForWhatsApp("9876543210"),
+            whatsappPackage = "com.whatsapp"
+        )
+        assertEquals(android.content.Intent.ACTION_SEND, qrShareIntent.action)
+        assertEquals("919876543210@s.whatsapp.net", qrShareIntent.getStringExtra("jid"))
+        assertNotNull(qrShareIntent.clipData)
+        assertTrue((qrShareIntent.flags and android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0)
+
         // 6. Two debtors in the same custom split receive distinct UPI links and amounts
         val today = DateUtils.todayUtcMillis()
         val rahul = repository.upsertPerson("Rahul", "9876543210", null)
